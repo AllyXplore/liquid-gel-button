@@ -1,5 +1,5 @@
 /* ============================================================
-   胶体按钮引擎（gel-button.js）v1.1.1
+   胶体按钮引擎（gel-button.js）v1.1.2
    - 零依赖、无框架、单文件，挂 window._GelButton
    - 任意元素可挂载：圆形/方形/胶囊/卡片均可用，几何由宿主决定
    - 特性：磨砂无折射、按压微放大、接触点内部提亮（跟手不外溢）、
@@ -117,6 +117,14 @@
     var c = this.el.querySelector(':scope > .gel-content');
     if (!c) {
       c = makeSpan('gel-content');
+      /* 首次创建时把宿主里已有的内容（图标/文字节点）整体收编进来。
+         不收编的话原内容会留在按钮上，setLabel/setIcon 之后
+         新旧两份内容并排，表现为文字错位。 */
+      var skip = [this.sheenEl, this.glowEl, this.ringEl];
+      var kids = Array.prototype.slice.call(this.el.childNodes);
+      for (var i = 0; i < kids.length; i++) {
+        if (skip.indexOf(kids[i]) < 0) c.appendChild(kids[i]);
+      }
       this.el.insertBefore(c, this.sheenEl);
     }
     return c;
@@ -348,7 +356,7 @@
   }
 
   window._GelButton = {
-    version: '1.1.1',
+    version: '1.1.2',
     GelButton: GelButton,
     attach: attach,
     scan: scan

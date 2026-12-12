@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>胶体按钮组件 · 多形状与实时调参（自包含版）</title>
+<title>Gel Button · frosted gel button with squish &amp; spring-back</title>
 <style>
   /* ================= 胶体表面样式 =================
      与 gel-button.css 完全一致；演示页内嵌一份以便单独打开。
@@ -208,6 +208,17 @@
   .ptoggle { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
              font-size: 11px; color: rgba(238, 241, 246, .78); margin-top: 2px; }
   .ptoggle input { accent-color: #6ea8ff; }
+
+  /* 语言切换 */
+  .lang-btn {
+    position: fixed; top: 12px; right: 14px; z-index: 6;
+    height: 30px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(16, 20, 28, 0.72);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    color: rgba(238, 241, 246, .85); font-size: 12px; font-weight: 600;
+    cursor: pointer; letter-spacing: .04em;
+  }
 </style>
 </head>
 <body>
@@ -220,7 +231,7 @@
 <div class="stage">
   <div class="row">
     <!-- 圆形：data-gel 自动挂载，点击换图标。gel-thick = 厚玻璃吸光版 -->
-    <button class="shape-circle gel-thick" id="btnIcon" data-gel aria-label="交谈"></button>
+    <button class="shape-circle gel-thick" id="btnIcon" data-gel aria-label="chat"></button>
 
     <!-- 方形圆角（厚玻璃版） -->
     <button class="shape-square gel-thick" id="btnSq" data-gel>
@@ -231,7 +242,7 @@
     </button>
 
     <!-- 胶囊文字按钮：点击换文字 -->
-    <button class="shape-pill" id="btnPill" data-gel>继续</button>
+    <button class="shape-pill" id="btnPill" data-gel>Continue</button>
 
     <!-- 卡片形状：固定模式（data-gel-fixed 关闭拖拽，只保留按压发光与回弹） -->
     <div class="shape-card" data-gel data-gel-fixed>
@@ -243,22 +254,25 @@
     </div>
   </div>
 
-  <div class="tip" id="log">圆与方是厚玻璃吸光版（gel-thick），胶囊与卡片是默认薄雾版<br>前三个可以按住拖拽（拉出轮廓才拉伸），卡片固定不可拖<br>圆形按钮每点一次换一个图标，胶囊每点一次换一句文字<br>底部面板实时调参：白色深度、回弹软硬，拖动滑杆立即生效</div>
+  <div class="tip" id="log">Circle &amp; square use the gel-thick absorbent style; pill &amp; card use the default mist style<br>The first three are draggable (stretch starts only past the outline), the card is fixed<br>Tap the circle to cycle icons, tap the pill to cycle labels<br>Tune everything live in the panel below — drag a slider and see it instantly</div>
 </div>
+
+<!-- 语言切换 -->
+<button class="lang-btn" id="langBtn" type="button">中文</button>
 
 <!-- ================= 实时调参面板 =================
      拖动滑杆立即预览，不改代码。数值含义见 README。 -->
 <div class="panel" id="panel">
-  <h3>实时调参（拖动即预览）</h3>
-  <div class="prow"><label>白色深度</label><input type="range" id="pWhite" min="0" max="1.5" step="0.05" value="1"><span class="pv" id="pWhiteV"></span></div>
-  <div class="prow"><label>按压放大</label><input type="range" id="pBoost" min="0" max="0.15" step="0.005" value="0.05"><span class="pv" id="pBoostV"></span></div>
-  <div class="prow"><label>拉伸上限</label><input type="range" id="pSMax" min="0" max="0.6" step="0.01" value="0.25"><span class="pv" id="pSMaxV"></span></div>
-  <div class="prow"><label>拉伸参考</label><input type="range" id="pMStretch" min="8" max="40" step="1" value="22"><span class="pv" id="pMStretchV"></span></div>
-  <div class="prow"><label>拉出映射</label><input type="range" id="pPull" min="0" max="1" step="0.05" value="0.55"><span class="pv" id="pPullV"></span></div>
-  <div class="prow"><label>回弹快慢</label><input type="range" id="pOmega" min="5" max="26" step="0.5" value="13"><span class="pv" id="pOmegaV"></span></div>
-  <div class="prow"><label>回弹粘性</label><input type="range" id="pZeta" min="0.4" max="1" step="0.02" value="0.82"><span class="pv" id="pZetaV"></span></div>
-  <div class="prow"><label>死区系数</label><input type="range" id="pDead" min="0.4" max="1.2" step="0.05" value="0.85"><span class="pv" id="pDeadV"></span></div>
-  <label class="ptoggle"><input type="checkbox" id="pThick"> 全部按钮切换为厚玻璃质感（gel-thick）</label>
+  <h3 data-i18n="panelTitle">Live tuning (drag to preview)</h3>
+  <div class="prow"><label data-i18n="lWhite">White depth</label><input type="range" id="pWhite" min="0" max="1.5" step="0.05" value="1"><span class="pv" id="pWhiteV"></span></div>
+  <div class="prow"><label data-i18n="lBoost">Press boost</label><input type="range" id="pBoost" min="0" max="0.15" step="0.005" value="0.05"><span class="pv" id="pBoostV"></span></div>
+  <div class="prow"><label data-i18n="lSMax">Stretch max</label><input type="range" id="pSMax" min="0" max="0.6" step="0.01" value="0.25"><span class="pv" id="pSMaxV"></span></div>
+  <div class="prow"><label data-i18n="lMStretch">Stretch ref</label><input type="range" id="pMStretch" min="8" max="40" step="1" value="22"><span class="pv" id="pMStretchV"></span></div>
+  <div class="prow"><label data-i18n="lPull">Pull rate</label><input type="range" id="pPull" min="0" max="1" step="0.05" value="0.55"><span class="pv" id="pPullV"></span></div>
+  <div class="prow"><label data-i18n="lOmega">Spring speed</label><input type="range" id="pOmega" min="5" max="26" step="0.5" value="13"><span class="pv" id="pOmegaV"></span></div>
+  <div class="prow"><label data-i18n="lZeta">Damping</label><input type="range" id="pZeta" min="0.4" max="1" step="0.02" value="0.82"><span class="pv" id="pZetaV"></span></div>
+  <div class="prow"><label data-i18n="lDead">Dead zone</label><input type="range" id="pDead" min="0.4" max="1.2" step="0.05" value="0.85"><span class="pv" id="pDeadV"></span></div>
+  <label class="ptoggle"><input type="checkbox" id="pThick"> <span data-i18n="lThick">Switch all buttons to gel-thick absorbent style</span></label>
 </div>
 
 <!-- ================= 胶体按钮引擎（内嵌） =================
@@ -367,6 +381,14 @@
     var c = this.el.querySelector(':scope > .gel-content');
     if (!c) {
       c = makeSpan('gel-content');
+      /* 首次创建时把宿主里已有的内容（图标/文字节点）整体收编进来。
+         不收编的话原内容会留在按钮上，setLabel/setIcon 之后
+         新旧两份内容并排，表现为文字错位。 */
+      var skip = [this.sheenEl, this.glowEl, this.ringEl];
+      var kids = Array.prototype.slice.call(this.el.childNodes);
+      for (var i = 0; i < kids.length; i++) {
+        if (skip.indexOf(kids[i]) < 0) c.appendChild(kids[i]);
+      }
       this.el.insertBefore(c, this.sheenEl);
     }
     return c;
@@ -592,7 +614,7 @@
   }
 
   window._GelButton = {
-    version: '1.1.1',
+    version: '1.1.2',
     GelButton: GelButton,
     attach: attach,
     scan: scan
@@ -614,9 +636,61 @@
     '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
   ];
-  var LABELS = ['继续', '暂停', '重试'];
+
+  /* ---------- 双语文案 ---------- */
+  var I18N = {
+    en: {
+      tip: 'Circle &amp; square use the gel-thick absorbent style; pill &amp; card use the default mist style<br>The first three are draggable (stretch starts only past the outline), the card is fixed<br>Tap the circle to cycle icons, tap the pill to cycle labels<br>Tune everything live in the panel below — drag a slider and see it instantly',
+      panelTitle: 'Live tuning (drag to preview)',
+      lWhite: 'White depth', lBoost: 'Press boost', lSMax: 'Stretch max',
+      lMStretch: 'Stretch ref', lPull: 'Pull rate', lOmega: 'Spring speed',
+      lZeta: 'Damping', lDead: 'Dead zone',
+      lThick: 'Switch all buttons to gel-thick absorbent style',
+      pillLabels: ['Continue', 'Pause', 'Retry'],
+      logIcon: function (n) { return 'Circle button switched to icon #' + n; },
+      logLabel: function (t) { return 'Pill label changed to "' + t + '"'; },
+      langBtn: '中文'
+    },
+    zh: {
+      tip: '圆与方是厚玻璃吸光版（gel-thick），胶囊与卡片是默认薄雾版<br>前三个可以按住拖拽（拉出轮廓才拉伸），卡片固定不可拖<br>圆形按钮每点一次换一个图标，胶囊每点一次换一句文字<br>底部面板实时调参：白色深度、回弹软硬，拖动滑杆立即生效',
+      panelTitle: '实时调参（拖动即预览）',
+      lWhite: '白色深度', lBoost: '按压放大', lSMax: '拉伸上限',
+      lMStretch: '拉伸参考', lPull: '拉出映射', lOmega: '回弹快慢',
+      lZeta: '回弹粘性', lDead: '死区系数',
+      lThick: '全部按钮切换为厚玻璃质感（gel-thick）',
+      pillLabels: ['继续', '暂停', '重试'],
+      logIcon: function (n) { return '圆形按钮已切换到第 ' + n + ' 个图标'; },
+      logLabel: function (t) { return '胶囊按钮文字已换成「' + t + '」'; },
+      langBtn: 'EN'
+    }
+  };
+  var lang = 'en';
+  function T() { return I18N[lang]; }
+
+  function applyLang(next) {
+    lang = next;
+    var t = T();
+    var logEl = document.getElementById('log');
+    if (logEl) logEl.innerHTML = t.tip;
+    var map = {
+      panelTitle: t.panelTitle, lWhite: t.lWhite, lBoost: t.lBoost,
+      lSMax: t.lSMax, lMStretch: t.lMStretch, lPull: t.lPull,
+      lOmega: t.lOmega, lZeta: t.lZeta, lDead: t.lDead, lThick: t.lThick
+    };
+    var nodes = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < nodes.length; i++) {
+      var k = nodes[i].getAttribute('data-i18n');
+      if (k in map) nodes[i].innerHTML = map[k];
+    }
+    var lb = document.getElementById('langBtn');
+    if (lb) lb.textContent = t.langBtn;
+    /* 胶囊按钮文字与轮换表也跟着换语言 */
+    if (pill) pill.setLabel(t.pillLabels[iLabel]);
+    document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+  }
+
   var iIcon = 0, iLabel = 0;
-  var logEl = document.getElementById('log');
+  var pill = null;
 
   /* ---------- 调参面板工具 ---------- */
   function gelEls() {
@@ -694,18 +768,29 @@
     document.getElementById('btnIcon').addEventListener('gel:tap', function () {
       iIcon = (iIcon + 1) % ICONS.length;
       iconBtn.setIcon(ICONS[iIcon]);
-      logEl.textContent = '圆形按钮已切换到第 ' + (iIcon + 1) + ' 个图标';
+      var logEl = document.getElementById('log');
+      if (logEl) logEl.textContent = T().logIcon(iIcon + 1);
     });
 
     /* 胶囊：点击轮换文字 */
-    var pill = window._GelButton.attach(document.getElementById('btnPill'));
+    pill = window._GelButton.attach(document.getElementById('btnPill'));
+    pill.setLabel(T().pillLabels[iLabel]);
     document.getElementById('btnPill').addEventListener('gel:tap', function () {
-      iLabel = (iLabel + 1) % LABELS.length;
-      pill.setLabel(LABELS[iLabel]);
-      logEl.textContent = '胶囊按钮文字已换成「' + LABELS[iLabel] + '」';
+      iLabel = (iLabel + 1) % T().pillLabels.length;
+      pill.setLabel(T().pillLabels[iLabel]);
+      var logEl = document.getElementById('log');
+      if (logEl) logEl.textContent = T().logLabel(T().pillLabels[iLabel]);
     });
 
     bindPanel();
+
+    /* 语言切换 */
+    var lb = document.getElementById('langBtn');
+    if (lb) {
+      lb.addEventListener('click', function () {
+        applyLang(lang === 'en' ? 'zh' : 'en');
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

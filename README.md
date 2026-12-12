@@ -1,5 +1,7 @@
 # Gel Button · 胶体按钮
 
+A frosted gel button for the web: looks like plain frosted glass at rest, brightens *inside* at the touch point when pressed, stretches like gel when dragged past its outline, and snaps back with a damped spring on release. **No lens / refraction effects** — it's gel, not glass optics. Demo page supports English / 中文 (top-right toggle).
+
 <p align="center">
   <img src="assets/hero.png" width="260" alt="Gel Button">
   <img src="assets/gel-press.gif" width="200" alt="按压发光">
@@ -126,6 +128,7 @@ Chrome 76+ · Edge 76+ · Safari 9+ · Firefox 103+ · Android WebView（Chromiu
 
 ## 更新记录
 
+- 1.1.2：修复 `setLabel` / `setIcon` 首次调用时宿主原有内容未被收编、新旧两份内容并排导致文字错位的问题；演示页新增中英文切换（默认英文，右上角切换）。
 - 1.1.1：新增 `--gel-white` 变量——描边高光、内影、体积层、按压光斑的白色深度统一可调，不同亮度背景配不同亮度按钮；演示页底部新增实时调参面板（滑杆拖动即预览，含质感切换），不用改代码就能试参数。
 - 1.1.0：新增轻量挂载（`skin:false` / `data-gel-skin="off"`，只叠描边与形变）；新增薄雾 / 厚玻璃（`gel-thick`）双质感与 `--gel-tint` 主题膜色变量；描边改为上下等量对称；修复鼠标拖出元素后拉伸断掉的问题（按下期间挂 window 兜底监听）；回弹快慢与粘性开放为参数（`springOmega` / `springZeta`）。
 - 1.0.0：首个公开版本。
