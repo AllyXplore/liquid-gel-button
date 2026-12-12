@@ -1,26 +1,32 @@
 /* ============================================================
-   胶体表面样式（gel-button.css）
+   胶体表面样式（gel-button.css）v1.1.0
    - 几何（尺寸、圆角、形状）完全由宿主元素决定，本文件不限制形状
    - 引擎会给宿主元素加 .gel-surface 类，并注入三层子元素：
        .gel-ring  不均匀黑白描边（顶层）
        .gel-sheen 上亮下暗体积层
        .gel-glow  接触点内部提亮（跟手）
    - 宿主原有的子内容自动置于效果层之上，不受影响
+   - 可选类：
+       .gel-thick  厚玻璃吸光版（深底重模糊），适合直接放在花哨
+                   背景上的独立按钮；默认薄雾版适合已磨砂的容器内
    ============================================================ */
 
 .gel-surface {
   position: relative;
-  /* 厚度感：透过玻璃的光比侧面少，图案变淡变糊 */
-  background: rgba(14, 18, 26, 0.32);
-  -webkit-backdrop-filter: blur(22px) saturate(130%) brightness(0.86);
-  backdrop-filter: blur(22px) saturate(130%) brightness(0.86);
-  /* 上亮下暗不均匀内影 + 最外缘深色细线分隔 */
+  /* 透光：只留一层极薄的雾面底色，主要靠背景透上来
+     --gel-tint 供浅色主题换成极淡暗膜，避免白膜在白色顶栏上完全消失。 */
+  --gel-bg: var(--gel-tint, rgba(255, 255, 255, 0.03));
+  background: var(--gel-bg);
+  -webkit-backdrop-filter: blur(6px) saturate(160%) brightness(1.06);
+  backdrop-filter: blur(6px) saturate(160%) brightness(1.06);
+  /* 上下的薄内影等量：上缘与下缘各一道窄高光，下缘扩散略长一点 */
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
-    inset 0 -10px 18px rgba(4, 6, 10, 0.30),
-    inset 8px 0 16px rgba(255, 255, 255, 0.04),
-    0 0 0 0.5px rgba(6, 8, 12, 0.55),
-    0 14px 36px rgba(0, 0, 0, 0.40);
+    inset 0 1px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.18),
+    inset 0 5px 10px rgba(255, 255, 255, 0.06),
+    inset 0 -6px 12px rgba(255, 255, 255, 0.06),
+    0 0 0 0.5px rgba(6, 8, 12, 0.42),
+    0 6px 18px rgba(0, 0, 0, 0.20);
   overflow: hidden;                 /* 内部发光不外溢 */
   touch-action: none;
   user-select: none;
@@ -31,8 +37,23 @@
   transform: translate3d(0, 0, 0);
 }
 
+/* 厚玻璃吸光版（可选）：玻璃厚则透光少，透过图案变淡变糊。
+   用于独立场景（页面背景花哨、按钮需要存在感），默认薄雾版够用就不加。 */
+.gel-surface.gel-thick {
+  background: rgba(14, 18, 26, 0.32);
+  -webkit-backdrop-filter: blur(22px) saturate(130%) brightness(0.86);
+  backdrop-filter: blur(22px) saturate(130%) brightness(0.86);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -10px 18px rgba(4, 6, 10, 0.30),
+    inset 8px 0 16px rgba(255, 255, 255, 0.04),
+    0 0 0 0.5px rgba(6, 8, 12, 0.55),
+    0 14px 36px rgba(0, 0, 0, 0.40);
+}
+
 /* 宿主已有内容：抬到效果层之上 */
-.gel-surface > *:not(.gel-ring):not(.gel-sheen):not(.gel-glow) {
+.gel-surface > *:not(.gel-ring):not(.gel-sheen):not(.gel-glow),
+.gel-attached > *:not(.gel-ring):not(.gel-sheen):not(.gel-glow) {
   position: relative;
   z-index: 1;
 }
@@ -40,37 +61,44 @@
 /* 引擎注入的效果层 */
 .gel-surface > .gel-ring,
 .gel-surface > .gel-sheen,
-.gel-surface > .gel-glow {
+.gel-surface > .gel-glow,
+.gel-attached > .gel-ring,
+.gel-attached > .gel-sheen,
+.gel-attached > .gel-glow {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
 }
 
-/* 黑白结合描边：受光侧白高光，背光侧半透明黑 */
-.gel-surface > .gel-ring {
+/* 黑白结合描边：上缘白高光收窄、下缘白反光稍长，上下等量。
+   垂直渐变保证上下两段长度一致；左右自然衰减，不再有明显的受光/背光侧差。 */
+.gel-surface > .gel-ring,
+.gel-attached > .gel-ring {
   z-index: 2;
   padding: 1.1px;
-  background: linear-gradient(160deg,
-    rgba(255, 255, 255, 0.60) 0%,
-    rgba(255, 255, 255, 0.16) 26%,
-    rgba(255, 255, 255, 0.03) 46%,
-    rgba(8, 10, 14, 0.30) 62%,
-    rgba(8, 10, 14, 0.44) 78%,
-    rgba(255, 255, 255, 0.10) 100%);
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.16) 9%,
+    rgba(255, 255, 255, 0.04) 24%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(8, 10, 14, 0.16) 68%,
+    rgba(8, 10, 14, 0.20) 82%,
+    rgba(255, 255, 255, 0.10) 90%,
+    rgba(255, 255, 255, 0.22) 100%);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
   -webkit-mask-composite: xor;
           mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
           mask-composite: exclude;
 }
 
-/* 上亮下暗体积层 */
+/* 上亮下暗体积层（原始设计）：只有线性渐变，不加任何弧形高光 */
 .gel-surface > .gel-sheen {
   z-index: 1;
   background: linear-gradient(180deg,
-    rgba(255, 255, 255, 0.10) 0%,
-    rgba(255, 255, 255, 0.02) 42%,
-    rgba(6, 8, 12, 0.10) 100%);
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.02) 44%,
+    rgba(6, 8, 12, 0.08) 100%);
 }
 
 /* 接触点内部提亮：光斑位置由引擎写入 --gx / --gy */
@@ -84,11 +112,42 @@
 }
 
 /* 引擎托管的文字/图标容器（用 setIcon / setLabel 时创建） */
-.gel-surface > .gel-content {
+.gel-surface > .gel-content,
+.gel-attached > .gel-content {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
+}
+
+/* 轻量挂载（gel-attached）：只叠描边与形变，宿主的尺寸/定位/底色/模糊/
+   外发光一概不动，所以这里不声明任何外观，只补形变需要的合成提示。 */
+.gel-attached {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  will-change: transform;
+  cursor: pointer;
+  /* 宿主自带 transform 过渡会让拖动落后一帧以上，这里直接交给引擎逐帧写 */
+  transition: none;
+}
+
+/* 轻量挂载不注入体积光影与跟手光斑，避免额外提亮 */
+.gel-attached > .gel-sheen,
+.gel-attached > .gel-glow {
+  display: none;
+}
+
+/* 宿主自带按下态背景时（如 .header-btn:active）会盖掉玻璃底, 这里保持胶体底不闪。
+   !important 是因为宿主主题对按钮 :active 写了 background:transparent !important。 */
+.gel-surface.gel-surface:active {
+  background: var(--gel-bg) !important;
+}
+
+/* 浅色主题：白膜在白色磨砂顶栏上等于没有，换成极淡暗膜 */
+html[data-theme="light"] .gel-surface {
+  --gel-tint: rgba(0, 0, 0, 0.035);
 }

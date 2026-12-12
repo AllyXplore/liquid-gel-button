@@ -1,10 +1,10 @@
 /* ============================================================
-   胶体按钮引擎（gel-button.js）
+   胶体按钮引擎（gel-button.js）v1.1.0
    - 零依赖、无框架、单文件，挂 window._GelButton
    - 任意元素可挂载：圆形/方形/胶囊/卡片均可用，几何由宿主决定
    - 特性：磨砂无折射、按压微放大、接触点内部提亮（跟手不外溢）、
            死区拖拽（手指在元素内只轻晃，拉出轮廓才拉伸）、
-           近临界阻尼回弹（胶体粘性手感）
+           近临界阻尼回弹（胶体粘性手感）；触摸与鼠标拖拽手感一致
    - 事件（冒泡）：gel:tap / gel:pressstart / gel:pressend
    ============================================================ */
 (function () {
@@ -51,7 +51,11 @@
       stretchMax: num(opt.stretchMax, 0.25),  // 拉伸上限（沿拖动方向的比例）
       draggable:  opt.draggable !== false,    // 是否允许拖拽形变
       springOmega: num(opt.springOmega, 13),  // 回弹弹簧频率（越大回弹越快）
-      springZeta:  num(opt.springZeta, 0.82)  // 回弹阻尼比（越大越粘、越不弹）
+      springZeta:  num(opt.springZeta, 0.82), // 回弹阻尼比（越大越粘、越不弹）
+      /* skin:false = 轻量挂载（gel-attached）：只叠描边与形变，
+         底色/模糊/外发光/定位/尺寸全部沿用宿主自身，不再被胶体外观覆盖。
+         仅在 attach 时生效，运行期不可切换。 */
+      skin:       opt.skin !== false
     };
 
     /* 注入效果层 */
@@ -61,7 +65,7 @@
     el.appendChild(this.sheenEl);
     el.appendChild(this.glowEl);
     el.appendChild(this.ringEl);
-    el.classList.add('gel-surface');
+    el.classList.add(this.opts.skin ? 'gel-surface' : 'gel-attached');
 
     /* 弹簧状态 */
     this.ox = 0; this.oy = 0; this.vx = 0; this.vy = 0;
@@ -102,7 +106,8 @@
     return this;
   };
 
-  /* 动态改参数：'maxStretch' / 'pressBoost' / 'stretchMax' / 'pullRate' / 'deadScale' / 'draggable' */
+  /* 动态改参数：'maxStretch' / 'pressBoost' / 'stretchMax' / 'pullRate' /
+     'deadScale' / 'draggable' / 'springOmega' / 'springZeta' */
   GelButton.prototype.setOption = function (key, value) {
     if (key in this.opts) this.opts[key] = value;
     return this;
@@ -123,12 +128,14 @@
     this.el.removeEventListener('pointermove', this._onMove);
     this.el.removeEventListener('pointerup', this._onUp);
     this.el.removeEventListener('pointercancel', this._onUp);
+    this._unbindWin();
     if (this.ringEl.parentNode) this.ringEl.parentNode.removeChild(this.ringEl);
     if (this.sheenEl.parentNode) this.sheenEl.parentNode.removeChild(this.sheenEl);
     if (this.glowEl.parentNode) this.glowEl.parentNode.removeChild(this.glowEl);
     var c = this.el.querySelector(':scope > .gel-content');
     if (c && c.parentNode) c.parentNode.removeChild(c);
     this.el.classList.remove('gel-surface');
+    this.el.classList.remove('gel-attached');
     this.el.style.transform = '';
     delete this.el.__gelHandle;
   };
@@ -148,7 +155,7 @@
 
   GelButton.prototype._onDown = function (e) {
     if (this.state !== 'idle') return;
-    if (this.el.setPointerCapture) this.el.setPointerCapture(e.pointerId);
+    try { if (this.el.setPointerCapture) this.el.setPointerCapture(e.pointerId); } catch (err) {}
     this.state = 'pressed';
     this.startX = e.clientX; this.startY = e.clientY;
     this.downTime = performance.now();
@@ -156,6 +163,15 @@
     var r0 = this.el.getBoundingClientRect();
     this.contactR = Math.min(r0.width, r0.height) / 2;
     this._trackGlow(e.clientX, e.clientY);
+    /* 触摸有隐式指针捕获, 鼠标没有: 鼠标拖出元素后元素上的 pointermove/up 会断掉,
+       表现为"拖动不拉伸, 松手才闪一下拉伸样式"。按下期间临时把移动/松手挂到
+       window 上兜底, 让鼠标与触屏的拉伸手感完全一致。 */
+    if (!this._winBound) {
+      this._winBound = true;
+      window.addEventListener('pointermove', this._onMove, true);
+      window.addEventListener('pointerup', this._onUp, true);
+      window.addEventListener('pointercancel', this._onUp, true);
+    }
     this.el.dispatchEvent(new CustomEvent('gel:pressstart', { bubbles: true }));
     GelLoop.add(this);
   };
@@ -184,7 +200,7 @@
     this.tx = t[0]; this.ty = t[1];
   };
 
-  GelButton.prototype._onUp = function () {
+  GelButton.prototype._onUp = function (e) {
     if (this.state === 'idle') return;
     var dt = performance.now() - this.downTime;
 
@@ -204,6 +220,24 @@
     this.el.dispatchEvent(new CustomEvent('gel:pressend', { bubbles: true }));
     this.state = 'idle';
     this.tx = 0; this.ty = 0;
+
+    /* 收尾: 释放指针捕获并撤掉 window 兜底监听 */
+    try {
+      if (e && this.el.releasePointerCapture && this.el.hasPointerCapture &&
+          this.el.hasPointerCapture(e.pointerId)) {
+        this.el.releasePointerCapture(e.pointerId);
+      }
+    } catch (err) {}
+    this._unbindWin();
+  };
+
+  /* 撤掉按下期间挂到 window 的兜底监听 */
+  GelButton.prototype._unbindWin = function () {
+    if (!this._winBound) return;
+    this._winBound = false;
+    window.removeEventListener('pointermove', this._onMove, true);
+    window.removeEventListener('pointerup', this._onUp, true);
+    window.removeEventListener('pointercancel', this._onUp, true);
   };
 
   /* ---------- 物理更新与渲染 ---------- */
@@ -306,14 +340,15 @@
         maxStretch: parseFloat(el.getAttribute('data-gel-stretch')) || undefined,
         pressBoost: parseFloat(el.getAttribute('data-gel-boost')) || undefined,
         stretchMax: parseFloat(el.getAttribute('data-gel-stretch-max')) || undefined,
-        draggable: el.getAttribute('data-gel-fixed') == null
+        draggable: el.getAttribute('data-gel-fixed') == null,
+        skin: el.getAttribute('data-gel-skin') !== 'off'
       };
       attach(el, opt);
     }
   }
 
   window._GelButton = {
-    version: '1.0.0',
+    version: '1.1.0',
     GelButton: GelButton,
     attach: attach,
     scan: scan
