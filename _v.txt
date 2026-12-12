@@ -1,1 +1,0 @@
-﻿ccba0a2|v1.1.1: adjustable white-element depth via --gel-white variable; interactive live tuning panel in demo page
