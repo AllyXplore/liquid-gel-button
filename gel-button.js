@@ -49,7 +49,9 @@
       deadScale:  num(opt.deadScale, 0.85),   // 死区半径 = 元素短边半径 × 该系数
       pullRate:   num(opt.pullRate, 0.55),    // 拉出轮廓后，超出距离的映射系数
       stretchMax: num(opt.stretchMax, 0.25),  // 拉伸上限（沿拖动方向的比例）
-      draggable:  opt.draggable !== false     // 是否允许拖拽形变
+      draggable:  opt.draggable !== false,    // 是否允许拖拽形变
+      springOmega: num(opt.springOmega, 13),  // 回弹弹簧频率（越大回弹越快）
+      springZeta:  num(opt.springZeta, 0.82)  // 回弹阻尼比（越大越粘、越不弹）
     };
 
     /* 注入效果层 */
@@ -208,11 +210,11 @@
 
   GelButton.prototype.update = function (dt) {
     /* 胶体粘性高：接近临界阻尼，只留一次很轻的过冲 */
-    var zeta = reduceMotion ? 1 : 0.82;
+    var zeta = reduceMotion ? 1 : this.opts.springZeta;
 
-    var r = springStep(this.ox, this.vx, this.tx || 0, 13, zeta, dt);
+    var r = springStep(this.ox, this.vx, this.tx || 0, this.opts.springOmega, zeta, dt);
     this.ox = r[0]; this.vx = r[1];
-    r = springStep(this.oy, this.vy, this.ty || 0, 13, zeta, dt);
+    r = springStep(this.oy, this.vy, this.ty || 0, this.opts.springOmega, zeta, dt);
     this.oy = r[0]; this.vy = r[1];
 
     var gTarget = this.state === 'idle' ? 0 : 1;

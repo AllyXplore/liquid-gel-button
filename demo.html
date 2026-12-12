@@ -205,7 +205,9 @@
       deadScale:  num(opt.deadScale, 0.85),
       pullRate:   num(opt.pullRate, 0.55),
       stretchMax: num(opt.stretchMax, 0.25),
-      draggable:  opt.draggable !== false
+      draggable:  opt.draggable !== false,
+      springOmega: num(opt.springOmega, 13),
+      springZeta:  num(opt.springZeta, 0.82)
     };
 
     /* 注入效果层 */
@@ -355,11 +357,11 @@
   /* ---------- 物理更新与渲染 ---------- */
 
   GelButton.prototype.update = function (dt) {
-    var zeta = reduceMotion ? 1 : 0.82;
+    var zeta = reduceMotion ? 1 : this.opts.springZeta;
 
-    var r = springStep(this.ox, this.vx, this.tx || 0, 13, zeta, dt);
+    var r = springStep(this.ox, this.vx, this.tx || 0, this.opts.springOmega, zeta, dt);
     this.ox = r[0]; this.vx = r[1];
-    r = springStep(this.oy, this.vy, this.ty || 0, 13, zeta, dt);
+    r = springStep(this.oy, this.vy, this.ty || 0, this.opts.springOmega, zeta, dt);
     this.oy = r[0]; this.vy = r[1];
 
     var gTarget = this.state === 'idle' ? 0 : 1;

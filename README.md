@@ -1,5 +1,13 @@
 # Gel Button · 胶体按钮
 
+<p align="center">
+  <img src="assets/hero.png" width="260" alt="Gel Button">
+  <img src="assets/gel-press.gif" width="200" alt="按压发光">
+  <img src="assets/gel-drag.gif" width="200" alt="拖拽拉伸">
+  <img src="assets/gel-release.gif" width="200" alt="松手回弹">
+</p>
+<p align="center"><sub>按压：接触点内部提亮 · 拖拽：拉出轮廓才拉伸 · 松手：粘性回弹</sub></p>
+
 磨砂胶体质感的网页按钮组件：看起来只是一块普通磨砂玻璃，按住时接触点在**内部**提亮（光不外溢），拖动时像胶一样拉伸变形，松手以粘性回弹收尾。**没有折射透镜效果**——它是胶体，不是镜片。
 
 灵感来自现代液态玻璃设计语言中的胶体按钮。本项目为独立原创实现，与苹果公司无隶属或授权关系。
@@ -40,7 +48,9 @@ var btn = GelButton.attach(el, {
   stretchMax: 0.25,  // 拉伸上限比例
   pullRate:   0.55,  // 拉出轮廓后超出距离的映射系数
   deadScale:  0.85,  // 死区半径系数（元素短边半径的 85% 以内只轻晃）
-  draggable:  true   // false = 固定模式，只保留按压发光与回弹
+  draggable:  true,  // false = 固定模式，只保留按压发光与回弹
+  springOmega: 13,   // 回弹弹簧频率（越大回弹越快）
+  springZeta:  0.82  // 回弹阻尼比（越大越粘、越不弹）
 });
 ```
 
