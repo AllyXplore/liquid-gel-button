@@ -1,2 +1,90 @@
-# liquid-gel-button
-liquid-gel-button-web
+# Gel Button · 胶体按钮
+
+磨砂胶体质感的网页按钮组件：看起来只是一块普通磨砂玻璃，按住时接触点在**内部**提亮（光不外溢），拖动时像胶一样拉伸变形，松手以粘性回弹收尾。**没有折射透镜效果**——它是胶体，不是镜片。
+
+灵感来自现代液态玻璃设计语言中的胶体按钮。本项目为独立原创实现，与苹果公司无隶属或授权关系。
+
+## 特性
+
+- 零依赖、无框架、无打包步骤，两个文件直接引入
+- 任意形状：圆形 / 方形 / 胶囊 / 卡片，几何完全由宿主元素决定，描边自动跟随圆角
+- 黑白结合描边：受光侧白高光、背光侧半透明黑、外缘深色细线收边
+- 厚度感：透过玻璃的光比侧面少，背景图案变淡变糊
+- 死区拖拽：手指在元素轮廓内只轻微晃动，拉出轮廓后超出距离才映射为拉伸
+- 近临界阻尼弹簧回弹，胶体粘性手感
+- 图标、文字、参数全部可运行时更换
+- 静止自动休眠，不耗帧；遵循系统的减弱动态效果偏好
+
+## 快速上手
+
+```html
+<link rel="stylesheet" href="gel-button.css">
+<script src="gel-button.js"></script>
+
+<!-- 加 data-gel 即自动挂载 -->
+<button style="width:72px;height:72px;border-radius:50%;border:none;color:#fff"
+        data-gel>
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
+       stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+    <path d="M12 5v14M5 12h14"/>
+  </svg>
+</button>
+```
+
+或脚本挂载（可带参数）：
+
+```js
+var btn = GelButton.attach(el, {
+  maxStretch: 22,    // 拉伸参考长度：拉出轮廓多少像素拉满
+  pressBoost: 0.05,  // 按压放大幅度（0.05 = 放大 5%）
+  stretchMax: 0.25,  // 拉伸上限比例
+  pullRate:   0.55,  // 拉出轮廓后超出距离的映射系数
+  deadScale:  0.85,  // 死区半径系数（元素短边半径的 85% 以内只轻晃）
+  draggable:  true   // false = 固定模式，只保留按压发光与回弹
+});
+```
+
+## 动态改图标 / 文字 / 参数
+
+```js
+btn.setIcon('<svg ...>...</svg>'); // 传任意行内 SVG 字符串
+btn.setLabel('继续');              // 换文字
+btn.setOption('stretchMax', 0.4);  // 运行时改任意参数
+btn.destroy();                     // 卸载，宿主恢复原样
+```
+
+文字的字号、颜色、字重就是宿主元素自己的 CSS（`font-size`、`color` 等），组件不托管排版。
+
+## 属性挂载
+
+| 属性 | 说明 |
+|---|---|
+| `data-gel` | 开启胶体效果 |
+| `data-gel-fixed` | 固定模式，关闭拖拽形变 |
+| `data-gel-stretch="22"` | 拉伸参考长度 |
+| `data-gel-boost="0.05"` | 按压放大幅度 |
+| `data-gel-stretch-max="0.25"` | 拉伸上限比例 |
+
+## 事件
+
+```js
+el.addEventListener('gel:tap', handler);         // 点按
+el.addEventListener('gel:pressstart', handler);  // 按下
+el.addEventListener('gel:pressend', handler);    // 松开
+```
+
+事件均冒泡，直接监听宿主元素即可接入业务逻辑。
+
+## 注意
+
+- 引擎自动给宿主加 `overflow: hidden`（内部提亮不外溢的前提）。需要弹出下拉层的元素请挂在外层容器上。
+- 宿主自带 `background` 会盖住胶体吸光底色。
+- 依赖 `backdrop-filter`，Chrome / Edge 76+、Safari 9+（前缀）、Firefox 103+ 支持；不支持的浏览器退化为半透明底色。
+
+## 兼容
+
+Chrome 76+ · Edge 76+ · Safari 9+ · Firefox 103+ · Android WebView（Chromium 内核随系统）
+
+## 许可证
+
+[MIT](LICENSE)

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>胶体按钮组件 · 多形状与动态内容示例（自包含版）</title>
+<style>
+  /* ================= 胶体表面样式 =================
+     与 gel-button.css 完全一致；演示页内嵌一份以便单独打开。
+     集成项目时只需引入外部 gel-button.css + gel-button.js。 */
+  .gel-surface {
+    position: relative;
+    background: rgba(14, 18, 26, 0.32);
+    -webkit-backdrop-filter: blur(22px) saturate(130%) brightness(0.86);
+    backdrop-filter: blur(22px) saturate(130%) brightness(0.86);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
+      inset 0 -10px 18px rgba(4, 6, 10, 0.30),
+      inset 8px 0 16px rgba(255, 255, 255, 0.04),
+      0 0 0 0.5px rgba(6, 8, 12, 0.55),
+      0 14px 36px rgba(0, 0, 0, 0.40);
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+  }
+  .gel-surface > *:not(.gel-ring):not(.gel-sheen):not(.gel-glow) {
+    position: relative;
+    z-index: 1;
+  }
+  .gel-surface > .gel-ring,
+  .gel-surface > .gel-sheen,
+  .gel-surface > .gel-glow {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .gel-surface > .gel-ring {
+    z-index: 2;
+    padding: 1.1px;
+    background: linear-gradient(160deg,
+      rgba(255, 255, 255, 0.60) 0%,
+      rgba(255, 255, 255, 0.16) 26%,
+      rgba(255, 255, 255, 0.03) 46%,
+      rgba(8, 10, 14, 0.30) 62%,
+      rgba(8, 10, 14, 0.44) 78%,
+      rgba(255, 255, 255, 0.10) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+  }
+  .gel-surface > .gel-sheen {
+    z-index: 1;
+    background: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.10) 0%,
+      rgba(255, 255, 255, 0.02) 42%,
+      rgba(6, 8, 12, 0.10) 100%);
+  }
+  .gel-surface > .gel-glow {
+    z-index: 1;
+    opacity: 0;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%),
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.18) 30%,
+      rgba(255, 255, 255, 0) 62%);
+  }
+  .gel-surface > .gel-content {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  /* ================= 演示页自身样式 ================= */
+  :root { color-scheme: dark; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+    background: #07090d;
+    color: #eef1f6;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .bg .blob { position: absolute; border-radius: 50%; }
+  .bg .b1 { width: 46vmax; height: 46vmax; left: -10vmax; top: -12vmax;
+            background: radial-gradient(circle at 40% 40%, #1d4ed8 0%, #1e3a8a55 55%, transparent 75%);
+            animation: d1 16s ease-in-out infinite alternate; }
+  .bg .b2 { width: 40vmax; height: 40vmax; right: -8vmax; bottom: -10vmax;
+            background: radial-gradient(circle at 60% 60%, #0e7490 0%, #155e7555 55%, transparent 75%);
+            animation: d2 19s ease-in-out infinite alternate; }
+  @keyframes d1 { from { transform: translate(0,0) scale(1); } to { transform: translate(9vw, 6vh) scale(1.15); } }
+  @keyframes d2 { from { transform: translate(0,0) scale(1.1); } to { transform: translate(-8vw, -5vh) scale(1); } }
+
+  .stage { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 30px; align-items: center; }
+  .row { display: flex; align-items: center; gap: 20px; }
+  .tip { font-size: 12.5px; color: rgba(238,241,246,.5); text-align: center; line-height: 1.7; max-width: 320px; }
+
+  /* 形状全部由宿主元素自己定义：圆、方、胶囊、卡片 */
+  .shape-circle { width: 72px; height: 72px; border-radius: 50%;
+                  display: inline-flex; align-items: center; justify-content: center;
+                  color: #f4f6fa; border: none; }
+  .shape-square { width: 64px; height: 64px; border-radius: 16px;
+                  display: inline-flex; align-items: center; justify-content: center;
+                  color: #f4f6fa; border: none; }
+  .shape-pill   { min-width: 120px; height: 46px; border-radius: 999px; padding: 0 24px;
+                  display: inline-flex; align-items: center; justify-content: center;
+                  color: #f4f6fa; border: none; font-size: 15px; font-weight: 600; }
+  .shape-card   { width: 130px; height: 84px; border-radius: 20px;
+                  display: inline-flex; flex-direction: column; align-items: center;
+                  justify-content: center; gap: 8px; color: #f4f6fa; border: none;
+                  font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+</div>
+
+<div class="stage">
+  <div class="row">
+    <!-- 圆形：data-gel 自动挂载，点击换图标 -->
+    <button class="shape-circle" id="btnIcon" data-gel aria-label="交谈"></button>
+
+    <!-- 方形圆角 -->
+    <button class="shape-square" id="btnSq" data-gel>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+
+    <!-- 胶囊文字按钮：点击换文字 -->
+    <button class="shape-pill" id="btnPill" data-gel>继续</button>
+
+    <!-- 卡片形状：固定模式（data-gel-fixed 关闭拖拽，只保留按压发光与回弹） -->
+    <div class="shape-card" data-gel data-gel-fixed>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+      <span>分享</span>
+    </div>
+  </div>
+
+  <div class="tip" id="log">前三个可以按住拖拽（拉出轮廓才拉伸），卡片固定不可拖<br>圆形按钮每点一次换一个图标，胶囊每点一次换一句文字</div>
+</div>
+
+<!-- ================= 胶体按钮引擎（内嵌） =================
+     与 gel-button.js 完全一致；集成项目时改用外部文件即可。 -->
+<script>
+(function () {
+  'use strict';
+
+  if (window._GelButton) return;
+
+  var reduceMotion = false;
+  try {
+    reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) {}
+
+  /* ---------- 弹簧：质量-弹簧-阻尼单步积分 ---------- */
+  function springStep(pos, vel, target, omega, zeta, dt) {
+    var a = omega * omega * (target - pos) - 2 * zeta * omega * vel;
+    vel += a * dt;
+    pos += vel * dt;
+    return [pos, vel];
+  }
+  function clampLen(x, y, max) {
+    var l = Math.hypot(x, y);
+    if (l <= max || l === 0) return [x, y];
+    return [x / l * max, y / l * max];
+  }
+  function makeSpan(cls) {
+    var s = document.createElement('span');
+    s.className = cls;
+    return s;
+  }
+  function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : d; }
+
+  /* ============================================================
+     GelButton：attach(el, opt) 创建，同一元素重复 attach 返回旧实例
+     ============================================================ */
+  function GelButton(el, opt) {
+    if (el.__gelHandle) return el.__gelHandle;
+
+    opt = opt || {};
+    this.el = el;
+    this.opts = {
+      maxStretch: num(opt.maxStretch, 22),
+      pressBoost: num(opt.pressBoost, 0.05),
+      deadScale:  num(opt.deadScale, 0.85),
+      pullRate:   num(opt.pullRate, 0.55),
+      stretchMax: num(opt.stretchMax, 0.25),
+      draggable:  opt.draggable !== false
+    };
+
+    /* 注入效果层 */
+    this.glowEl = makeSpan('gel-glow');
+    this.sheenEl = makeSpan('gel-sheen');
+    this.ringEl = makeSpan('gel-ring');
+    el.appendChild(this.sheenEl);
+    el.appendChild(this.glowEl);
+    el.appendChild(this.ringEl);
+    el.classList.add('gel-surface');
+
+    /* 弹簧状态 */
+    this.ox = 0; this.oy = 0; this.vx = 0; this.vy = 0;
+    this.glow = 0; this.vg = 0;
+    this.state = 'idle';
+    this.startX = 0; this.startY = 0;
+    this.moved = false;
+    this.downTime = 0;
+    this.contactR = 38;
+
+    this._onDown = this._onDown.bind(this);
+    this._onMove = this._onMove.bind(this);
+    this._onUp = this._onUp.bind(this);
+    el.addEventListener('pointerdown', this._onDown);
+    el.addEventListener('pointermove', this._onMove);
+    el.addEventListener('pointerup', this._onUp);
+    el.addEventListener('pointercancel', this._onUp);
+
+    el.__gelHandle = this;
+    return this;
+  }
+
+  /* ---------- 对外接口 ---------- */
+
+  GelButton.prototype.setIcon = function (html) {
+    var c = this._contentEl();
+    c.innerHTML = html || '';
+    return this;
+  };
+
+  GelButton.prototype.setLabel = function (text) {
+    var c = this._contentEl();
+    c.textContent = text == null ? '' : text;
+    return this;
+  };
+
+  GelButton.prototype.setOption = function (key, value) {
+    if (key in this.opts) this.opts[key] = value;
+    return this;
+  };
+
+  GelButton.prototype._contentEl = function () {
+    var c = this.el.querySelector(':scope > .gel-content');
+    if (!c) {
+      c = makeSpan('gel-content');
+      this.el.insertBefore(c, this.sheenEl);
+    }
+    return c;
+  };
+
+  GelButton.prototype.destroy = function () {
+    this.el.removeEventListener('pointerdown', this._onDown);
+    this.el.removeEventListener('pointermove', this._onMove);
+    this.el.removeEventListener('pointerup', this._onUp);
+    this.el.removeEventListener('pointercancel', this._onUp);
+    if (this.ringEl.parentNode) this.ringEl.parentNode.removeChild(this.ringEl);
+    if (this.sheenEl.parentNode) this.sheenEl.parentNode.removeChild(this.sheenEl);
+    if (this.glowEl.parentNode) this.glowEl.parentNode.removeChild(this.glowEl);
+    var c = this.el.querySelector(':scope > .gel-content');
+    if (c && c.parentNode) c.parentNode.removeChild(c);
+    this.el.classList.remove('gel-surface');
+    this.el.style.transform = '';
+    delete this.el.__gelHandle;
+  };
+
+  /* ---------- 指针交互 ---------- */
+
+  GelButton.prototype._trackGlow = function (clientX, clientY) {
+    var r = this.el.getBoundingClientRect();
+    var px = (clientX - r.left) / r.width;
+    var py = (clientY - r.top) / r.height;
+    px = Math.max(0.06, Math.min(0.94, px));
+    py = Math.max(0.08, Math.min(0.92, py));
+    this.glowEl.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+    this.glowEl.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+  };
+
+  GelButton.prototype._onDown = function (e) {
+    if (this.state !== 'idle') return;
+    if (this.el.setPointerCapture) this.el.setPointerCapture(e.pointerId);
+    this.state = 'pressed';
+    this.startX = e.clientX; this.startY = e.clientY;
+    this.downTime = performance.now();
+    this.moved = false;
+    var r0 = this.el.getBoundingClientRect();
+    this.contactR = Math.min(r0.width, r0.height) / 2;
+    this._trackGlow(e.clientX, e.clientY);
+    this.el.dispatchEvent(new CustomEvent('gel:pressstart', { bubbles: true }));
+    GelLoop.add(this);
+  };
+
+  GelButton.prototype._onMove = function (e) {
+    if (this.state === 'idle') return;
+    this._trackGlow(e.clientX, e.clientY);
+
+    /* 固定模式：只保留发光跟随，不做任何拖拽形变 */
+    if (!this.opts.draggable) { this.tx = 0; this.ty = 0; return; }
+
+    var dx = e.clientX - this.startX;
+    var dy = e.clientY - this.startY;
+    if (!this.moved && Math.hypot(dx, dy) > 5) this.moved = true;
+    if (this.moved) this.state = 'dragging';
+
+    /* 死区：手指没拉出轮廓前只轻微晃动，超出部分才映射为拉伸 */
+    var len = Math.hypot(dx, dy);
+    if (len < 0.001) { this.tx = 0; this.ty = 0; return; }
+    var nx = dx / len, ny = dy / len;
+    var dead = this.contactR * this.opts.deadScale;
+    var over = Math.max(0, len - dead);
+    var wob = Math.min(len * 0.10, 5);
+    var pull = Math.min(over * this.opts.pullRate, this.opts.maxStretch);
+    var t = clampLen(nx * (wob + pull), ny * (wob + pull), this.opts.maxStretch + 6);
+    this.tx = t[0]; this.ty = t[1];
+  };
+
+  GelButton.prototype._onUp = function () {
+    if (this.state === 'idle') return;
+    var dt = performance.now() - this.downTime;
+
+    var speed = Math.hypot(this.vx, this.vy);
+    if (this.state === 'dragging' && speed > 1.5) {
+      var l = Math.hypot(this.ox, this.oy) || 1;
+      var kick = Math.min(speed * 7, 80);
+      this.vx += this.ox / l * kick;
+      this.vy += this.oy / l * kick;
+    }
+
+    if (!this.moved && dt < 400) {
+      this.el.dispatchEvent(new CustomEvent('gel:tap', { bubbles: true }));
+    }
+
+    this.el.dispatchEvent(new CustomEvent('gel:pressend', { bubbles: true }));
+    this.state = 'idle';
+    this.tx = 0; this.ty = 0;
+  };
+
+  /* ---------- 物理更新与渲染 ---------- */
+
+  GelButton.prototype.update = function (dt) {
+    var zeta = reduceMotion ? 1 : 0.82;
+
+    var r = springStep(this.ox, this.vx, this.tx || 0, 13, zeta, dt);
+    this.ox = r[0]; this.vx = r[1];
+    r = springStep(this.oy, this.vy, this.ty || 0, 13, zeta, dt);
+    this.oy = r[0]; this.vy = r[1];
+
+    var gTarget = this.state === 'idle' ? 0 : 1;
+    r = springStep(this.glow, this.vg, gTarget, 20, 0.9, dt);
+    this.glow = r[0]; this.vg = r[1];
+
+    this.render();
+
+    if (this.state === 'idle' &&
+        Math.abs(this.ox) < 0.05 && Math.abs(this.oy) < 0.05 &&
+        Math.abs(this.vx) < 0.05 && Math.abs(this.vy) < 0.05 &&
+        this.glow < 0.01) {
+      this.ox = this.oy = this.vx = this.vy = 0;
+      this.glow = 0;
+      this.render();
+      return false;
+    }
+    return true;
+  };
+
+  GelButton.prototype.render = function () {
+    var d = Math.hypot(this.ox, this.oy);
+    var stretch = Math.min(d / this.opts.maxStretch, 1) * this.opts.stretchMax;
+    var angle = Math.atan2(this.oy, this.ox);
+
+    var base = 1 + this.opts.pressBoost * this.glow;
+    var sAlong = (1 + stretch) * base;
+    var sPerp = (1 - stretch * 0.50) * base;
+
+    var mx = Math.max(-12, Math.min(12, this.ox * 0.4));
+    var my = Math.max(-12, Math.min(12, this.oy * 0.4));
+
+    var tr = 'translate3d(' + mx.toFixed(2) + 'px,' + my.toFixed(2) + 'px,0)';
+    if (d > 0.3) {
+      var deg = angle * 180 / Math.PI;
+      tr += ' rotate(' + deg.toFixed(2) + 'deg)' +
+            ' scale(' + sAlong.toFixed(4) + ',' + sPerp.toFixed(4) + ')' +
+            ' rotate(' + (-deg).toFixed(2) + 'deg)';
+    } else {
+      tr += ' scale(' + base.toFixed(4) + ')';
+    }
+    this.el.style.transform = tr;
+    this.glowEl.style.opacity = (this.glow * 0.95).toFixed(3);
+  };
+
+  /* ============================================================
+     全局动画循环：所有实例共享，静止自动休眠
+     ============================================================ */
+  var GelLoop = {
+    items: [],
+    running: false,
+    last: 0,
+    add: function (g) {
+      if (this.items.indexOf(g) < 0) this.items.push(g);
+      if (!this.running) {
+        this.running = true;
+        this.last = performance.now();
+        requestAnimationFrame(this.tick.bind(this));
+      }
+    },
+    tick: function (now) {
+      var dt = Math.min((now - this.last) / 1000, 1 / 30) || 1 / 60;
+      this.last = now;
+      for (var i = this.items.length - 1; i >= 0; i--) {
+        if (!this.items[i].update(dt)) this.items.splice(i, 1);
+      }
+      this.running = this.items.length > 0;
+      if (this.running) requestAnimationFrame(this.tick.bind(this));
+    }
+  };
+
+  /* ============================================================
+     对外入口：window._GelButton
+     ============================================================ */
+  function attach(el, opt) {
+    if (!el || el.nodeType !== 1) return null;
+    return new GelButton(el, opt);
+  }
+
+  function scan(root) {
+    root = root || document;
+    var list = root.querySelectorAll('[data-gel]');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var opt = {
+        maxStretch: parseFloat(el.getAttribute('data-gel-stretch')) || undefined,
+        pressBoost: parseFloat(el.getAttribute('data-gel-boost')) || undefined,
+        stretchMax: parseFloat(el.getAttribute('data-gel-stretch-max')) || undefined,
+        draggable: el.getAttribute('data-gel-fixed') == null
+      };
+      attach(el, opt);
+    }
+  }
+
+  window._GelButton = {
+    version: '1.0.0',
+    GelButton: GelButton,
+    attach: attach,
+    scan: scan
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { scan(); });
+  } else {
+    scan();
+  }
+})();
+
+/* ================= 演示页装配 ================= */
+(function () {
+  'use strict';
+
+  var ICONS = [
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>',
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'
+  ];
+  var LABELS = ['继续', '暂停', '重试'];
+  var iIcon = 0, iLabel = 0;
+  var logEl = document.getElementById('log');
+
+  function boot() {
+    if (!window._GelButton) return;
+
+    /* 圆形：初始图标由接口写入，点击轮换 */
+    var iconBtn = window._GelButton.attach(document.getElementById('btnIcon'));
+    iconBtn.setIcon(ICONS[0]);
+    document.getElementById('btnIcon').addEventListener('gel:tap', function () {
+      iIcon = (iIcon + 1) % ICONS.length;
+      iconBtn.setIcon(ICONS[iIcon]);
+      logEl.textContent = '圆形按钮已切换到第 ' + (iIcon + 1) + ' 个图标';
+    });
+
+    /* 胶囊：点击轮换文字 */
+    var pill = window._GelButton.attach(document.getElementById('btnPill'));
+    document.getElementById('btnPill').addEventListener('gel:tap', function () {
+      iLabel = (iLabel + 1) % LABELS.length;
+      pill.setLabel(LABELS[iLabel]);
+      logEl.textContent = '胶囊按钮文字已换成「' + LABELS[iLabel] + '」';
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
