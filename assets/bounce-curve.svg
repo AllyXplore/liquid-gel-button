@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 328" width="680" height="328" role="img" aria-labelledby="t d">
+  <title id="t">Button scale after release: one-stage return (before) versus two-stage bounce (after)</title>
+  <desc id="d">The before curve returns to 100 percent and stops. The after curve returns to 100 percent at about 0.13 s, overshoots to 96.9 percent at about 0.25 s, then springs back to 100 percent at about 0.4 s.</desc>
+  <g stroke="#808080" stroke-opacity="0.35" stroke-width="1" fill="none">
+    <line x1="64" y1="30" x2="650" y2="30"/>
+    <line x1="64" y1="75" x2="650" y2="75"/>
+    <line x1="64" y1="120" x2="650" y2="120"/>
+    <line x1="64" y1="210" x2="650" y2="210"/>
+    <line x1="64" y1="255" x2="650" y2="255"/>
+  </g>
+  <line x1="64" y1="165" x2="650" y2="165" stroke="#9a9a9a" stroke-width="1.5" fill="none"/>
+  <g fill="#9a9a9a" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="end">
+    <text x="56" y="34">106%</text>
+    <text x="56" y="79">104%</text>
+    <text x="56" y="124">102%</text>
+    <text x="56" y="169">100%</text>
+    <text x="56" y="214">98%</text>
+    <text x="56" y="259">96%</text>
+  </g>
+  <g fill="#9a9a9a" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle">
+    <text x="64" y="276">0</text>
+    <text x="231.4" y="276">0.2</text>
+    <text x="398.9" y="276">0.4</text>
+    <text x="566.4" y="276">0.6</text>
+    <text x="620" y="276">s</text>
+  </g>
+  <path d="M64 268.2 L273.4 268.2" fill="none" stroke="#b5b5b5" stroke-width="1" stroke-dasharray="3 4"/>
+  <path d="M273.4 165 L273.4 268.2" fill="none" stroke="#b5b5b5" stroke-width="1" stroke-dasharray="3 4"/>
+  <path d="M398.9 165 L398.9 268.2" fill="none" stroke="#b5b5b5" stroke-width="1" stroke-dasharray="3 4"/>
+  <g fill="#9a9a9a" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle">
+    <text x="168.7" y="292">return 0.13 s</text>
+    <text x="336.2" y="292">overshoot 0.13 s</text>
+    <text x="482.6" y="292">spring back 0.13 s</text>
+  </g>
+  <polyline points="64,67.3 105.8,111.9 147.6,139.7 189.4,153.3 231.2,159.7 286.9,163.2 342.7,163.9 398.9,164.8 482.2,165 650,165" fill="none" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="64,60 105.8,95.4 147.6,139 189.4,184.4 231.2,227.3 273.4,230 315.6,209.4 357.4,182.6 398.9,163.7 440.7,159.5 482.2,159.1 524,160.8 566.4,163.2 608.2,165.7 650,166.1" fill="none" stroke="#2f7fd6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="273.4" cy="230" r="4" fill="#2f7fd6"/>
+  <g fill="#9a9a9a" font-family="Helvetica, Arial, sans-serif" font-size="12">
+    <text x="286" y="243">96.9% at 0.25 s</text>
+  </g>
+  <g font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#9a9a9a">
+    <line x1="64" y1="317" x2="90" y2="317" stroke="#2f7fd6" stroke-width="2.5"/>
+    <text x="96" y="321">v1.1.3 two-stage bounce (springZeta 0.40)</text>
+    <line x1="340" y1="317" x2="366" y2="317" stroke="#8a8a8a" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="372" y="321">v1.1.2 one-stage return (springZeta 0.82)</text>
+  </g>
+</svg>

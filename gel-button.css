@@ -83,19 +83,21 @@
   pointer-events: none;
 }
 
-/* 黑白结合描边：上缘白高光收窄、下缘白反光稍长，上下等量。
-   垂直渐变保证上下两段长度一致；左右自然衰减，不再有明显的受光/背光侧差。 */
+/* 黑白结合描边：白高光发丝线（0.5px）紧贴外缘，暗色只由 .gel-surface 的
+   外侧 0.5px 暗线承担，两者合成一条粗细处处相等的边线。描边内没有黑段。 */
 .gel-surface > .gel-ring,
 .gel-attached > .gel-ring {
   z-index: 2;
-  padding: 1.1px;
+  /* 描边宽度：0.5px 发丝线，紧贴外缘，与外侧 0.5px 暗线合成同一条边线。
+     描边内不再有黑色段——暗色只由外侧那一条线承担，这样整圈线宽处处相等，
+     不会在左右偏下位置出现一段更粗的灰边。 */
+  padding: 0.5px;
   background: linear-gradient(180deg,
     rgba(255, 255, 255, 0.55) 0%,
     rgba(255, 255, 255, 0.16) 9%,
     rgba(255, 255, 255, 0.04) 24%,
     rgba(255, 255, 255, 0.02) 50%,
-    rgba(8, 10, 14, 0.16) 68%,
-    rgba(8, 10, 14, 0.20) 82%,
+    rgba(255, 255, 255, 0.03) 72%,
     rgba(255, 255, 255, 0.10) 90%,
     rgba(255, 255, 255, 0.22) 100%);
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -192,8 +194,7 @@ html[data-theme="light"] .gel-surface {
       rgb(255 255 255 / calc(0.16 * var(--gel-white))) 9%,
       rgb(255 255 255 / calc(0.04 * var(--gel-white))) 24%,
       rgb(255 255 255 / calc(0.02 * var(--gel-white))) 50%,
-      rgba(8, 10, 14, 0.16) 68%,
-      rgba(8, 10, 14, 0.20) 82%,
+      rgb(255 255 255 / calc(0.03 * var(--gel-white))) 72%,
       rgb(255 255 255 / calc(0.10 * var(--gel-white))) 90%,
       rgb(255 255 255 / calc(0.22 * var(--gel-white))) 100%);
   }

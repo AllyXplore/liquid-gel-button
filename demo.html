@@ -57,14 +57,14 @@
   }
   .gel-surface > .gel-ring {
     z-index: 2;
-    padding: 1.1px;
+    /* 0.5px 发丝描边紧贴外缘，与外侧 0.5px 暗线合成一条等宽边线；描边内无黑段 */
+    padding: 0.5px;
     background: linear-gradient(180deg,
       rgba(255, 255, 255, 0.55) 0%,
       rgba(255, 255, 255, 0.16) 9%,
       rgba(255, 255, 255, 0.04) 24%,
       rgba(255, 255, 255, 0.02) 50%,
-      rgba(8, 10, 14, 0.16) 68%,
-      rgba(8, 10, 14, 0.20) 82%,
+      rgba(255, 255, 255, 0.03) 72%,
       rgba(255, 255, 255, 0.10) 90%,
       rgba(255, 255, 255, 0.22) 100%);
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -120,8 +120,7 @@
         rgb(255 255 255 / calc(0.16 * var(--gel-white))) 9%,
         rgb(255 255 255 / calc(0.04 * var(--gel-white))) 24%,
         rgb(255 255 255 / calc(0.02 * var(--gel-white))) 50%,
-        rgba(8, 10, 14, 0.16) 68%,
-        rgba(8, 10, 14, 0.20) 82%,
+        rgb(255 255 255 / calc(0.03 * var(--gel-white))) 72%,
         rgb(255 255 255 / calc(0.10 * var(--gel-white))) 90%,
         rgb(255 255 255 / calc(0.22 * var(--gel-white))) 100%);
     }
@@ -270,7 +269,7 @@
   <div class="prow"><label data-i18n="lMStretch">Stretch ref</label><input type="range" id="pMStretch" min="8" max="40" step="1" value="22"><span class="pv" id="pMStretchV"></span></div>
   <div class="prow"><label data-i18n="lPull">Pull rate</label><input type="range" id="pPull" min="0" max="1" step="0.05" value="0.55"><span class="pv" id="pPullV"></span></div>
   <div class="prow"><label data-i18n="lOmega">Spring speed</label><input type="range" id="pOmega" min="5" max="26" step="0.5" value="13"><span class="pv" id="pOmegaV"></span></div>
-  <div class="prow"><label data-i18n="lZeta">Damping</label><input type="range" id="pZeta" min="0.4" max="1" step="0.02" value="0.82"><span class="pv" id="pZetaV"></span></div>
+  <div class="prow"><label data-i18n="lZeta">Damping</label><input type="range" id="pZeta" min="0.2" max="1" step="0.02" value="0.40"><span class="pv" id="pZetaV"></span></div>
   <div class="prow"><label data-i18n="lDead">Dead zone</label><input type="range" id="pDead" min="0.4" max="1.2" step="0.05" value="0.85"><span class="pv" id="pDeadV"></span></div>
   <label class="ptoggle"><input type="checkbox" id="pThick"> <span data-i18n="lThick">Switch all buttons to gel-thick absorbent style</span></label>
 </div>
@@ -305,6 +304,11 @@
     s.className = cls;
     return s;
   }
+
+  /* 按下 / 拖动阶段高阻尼跟手不晃；松手回原位才换成 springZeta 的低阻尼 */
+  var FOLLOW_ZETA = 0.9;
+  /* 松手收过头的放大倍率：让回缩约 3%，两段回弹看得见 */
+  var SQUASH_GAIN = 2.6;
   function num(v, d) { var n = parseFloat(v); return isFinite(n) ? n : d; }
 
   /* ============================================================
@@ -323,7 +327,8 @@
       stretchMax: num(opt.stretchMax, 0.25),
       draggable:  opt.draggable !== false,
       springOmega: num(opt.springOmega, 13),
-      springZeta:  num(opt.springZeta, 0.82),
+      /* 回弹阻尼比只管松手回原位这一段：0.40 = 两段回弹（回到原位、收过头、再弹回） */
+      springZeta:  num(opt.springZeta, 0.40),
       /* skin:false = 轻量挂载（gel-attached）：只叠描边与形变，外观沿用宿主 */
       skin:       opt.skin !== false
     };
@@ -474,14 +479,7 @@
     if (this.state === 'idle') return;
     var dt = performance.now() - this.downTime;
 
-    /* 大幅拖动松手：弹回初速度（胶体"弹一下"，幅度收敛） */
-    var speed = Math.hypot(this.vx, this.vy);
-    if (this.state === 'dragging' && speed > 1.5) {
-      var l = Math.hypot(this.ox, this.oy) || 1;
-      var kick = Math.min(speed * 7, 80);
-      this.vx += this.ox / l * kick;
-      this.vy += this.oy / l * kick;
-    }
+    /* 松手不再补冲量：回弹来自低阻尼本身，再补冲量会冲过原位太远 */
 
     if (!this.moved && dt < 400) {
       this.el.dispatchEvent(new CustomEvent('gel:tap', { bubbles: true }));
@@ -513,15 +511,20 @@
   /* ---------- 物理更新与渲染 ---------- */
 
   GelButton.prototype.update = function (dt) {
-    var zeta = reduceMotion ? 1 : this.opts.springZeta;
+    /* 松手回原位（idle）用 springZeta 低阻尼：位移与缩放都会越过原位再收一下、
+       再弹回来（两段回弹）。按下 / 拖动阶段用高阻尼跟手不晃。 */
+    var resting = this.state === 'idle';
+    var zeta = reduceMotion ? 1 : (resting ? this.opts.springZeta : FOLLOW_ZETA);
 
     var r = springStep(this.ox, this.vx, this.tx || 0, this.opts.springOmega, zeta, dt);
     this.ox = r[0]; this.vx = r[1];
     r = springStep(this.oy, this.vy, this.ty || 0, this.opts.springOmega, zeta, dt);
     this.oy = r[0]; this.vy = r[1];
 
-    var gTarget = this.state === 'idle' ? 0 : 1;
-    r = springStep(this.glow, this.vg, gTarget, 20, 0.9, dt);
+    var gTarget = resting ? 0 : 1;
+    var gOmega = resting ? this.opts.springOmega : 20;
+    var gZeta = reduceMotion ? 1 : (resting ? this.opts.springZeta : 0.9);
+    r = springStep(this.glow, this.vg, gTarget, gOmega, gZeta, dt);
     this.glow = r[0]; this.vg = r[1];
 
     this.render();
@@ -529,7 +532,7 @@
     if (this.state === 'idle' &&
         Math.abs(this.ox) < 0.05 && Math.abs(this.oy) < 0.05 &&
         Math.abs(this.vx) < 0.05 && Math.abs(this.vy) < 0.05 &&
-        this.glow < 0.01) {
+        Math.abs(this.glow) < 0.01 && Math.abs(this.vg) < 0.01) {
       this.ox = this.oy = this.vx = this.vy = 0;
       this.glow = 0;
       this.render();
@@ -543,7 +546,8 @@
     var stretch = Math.min(d / this.opts.maxStretch, 1) * this.opts.stretchMax;
     var angle = Math.atan2(this.oy, this.ox);
 
-    var base = 1 + this.opts.pressBoost * this.glow;
+    var g = this.glow < 0 ? this.glow * SQUASH_GAIN : this.glow;
+    var base = 1 + this.opts.pressBoost * g;
     var sAlong = (1 + stretch) * base;
     var sPerp = (1 - stretch * 0.50) * base;
 
@@ -560,7 +564,7 @@
       tr += ' scale(' + base.toFixed(4) + ')';
     }
     this.el.style.transform = tr;
-    this.glowEl.style.opacity = (this.glow * 0.95).toFixed(3);
+    this.glowEl.style.opacity = Math.max(0, this.glow * 0.95).toFixed(3);
   };
 
   /* ============================================================
@@ -579,7 +583,9 @@
       }
     },
     tick: function (now) {
-      var dt = Math.min((now - this.last) / 1000, 1 / 30) || 1 / 60;
+      var dt = (now - this.last) / 1000;
+      if (!(dt > 0)) dt = 1 / 60;
+      if (dt > 1 / 30) dt = 1 / 30;
       this.last = now;
       for (var i = this.items.length - 1; i >= 0; i--) {
         if (!this.items[i].update(dt)) this.items.splice(i, 1);
@@ -614,7 +620,7 @@
   }
 
   window._GelButton = {
-    version: '1.1.2',
+    version: '1.1.3',
     GelButton: GelButton,
     attach: attach,
     scan: scan

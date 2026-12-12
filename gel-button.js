@@ -1,10 +1,11 @@
 /* ============================================================
-   胶体按钮引擎（gel-button.js）v1.1.2
+   胶体按钮引擎（gel-button.js）v1.1.3
    - 零依赖、无框架、单文件，挂 window._GelButton
    - 任意元素可挂载：圆形/方形/胶囊/卡片均可用，几何由宿主决定
    - 特性：磨砂无折射、按压微放大、接触点内部提亮（跟手不外溢）、
            死区拖拽（手指在元素内只轻晃，拉出轮廓才拉伸）、
-           近临界阻尼回弹（胶体粘性手感）；触摸与鼠标拖拽手感一致
+           两段回弹（松手先回到原位，再收过头一下，然后弹回来）；
+           按下与拖动阶段高阻尼跟手不晃；触摸与鼠标拖拽手感一致
    - 事件（冒泡）：gel:tap / gel:pressstart / gel:pressend
    ============================================================ */
 (function () {
@@ -35,6 +36,13 @@
     return s;
   }
 
+  /* 按下 / 拖动阶段的阻尼比：高阻尼，形变跟手不晃；只有松手回原位
+     才换成 springZeta 的低阻尼，出现"收过头再弹回来"的第二段。 */
+  var FOLLOW_ZETA = 0.9;
+  /* 松手收过头的放大倍率：按压放大 5%，回缩若只按 5% 的过冲比例算是
+     0.6%，看不出来；乘上它之后回缩约 3%，两段回弹才看得见。 */
+  var SQUASH_GAIN = 2.6;
+
   /* ============================================================
      GelButton：attach(el, opt) 创建，同一元素重复 attach 返回旧实例
      ============================================================ */
@@ -51,7 +59,10 @@
       stretchMax: num(opt.stretchMax, 0.25),  // 拉伸上限（沿拖动方向的比例）
       draggable:  opt.draggable !== false,    // 是否允许拖拽形变
       springOmega: num(opt.springOmega, 13),  // 回弹弹簧频率（越大回弹越快）
-      springZeta:  num(opt.springZeta, 0.82), // 回弹阻尼比（越大越粘、越不弹）
+      /* 回弹阻尼比：只管"松手回原位"这一段。越小越弹：
+         0.82 只回缩不弹（过冲 1%，看不见）；0.40 是真正的两段回弹
+         （回到原位 -> 收过头约 3% -> 再弹回来）。按下与拖动阶段不用它。 */
+      springZeta:  num(opt.springZeta, 0.40),
       /* skin:false = 轻量挂载（gel-attached）：只叠描边与形变，
          底色/模糊/外发光/定位/尺寸全部沿用宿主自身，不再被胶体外观覆盖。
          仅在 attach 时生效，运行期不可切换。 */
@@ -212,14 +223,8 @@
     if (this.state === 'idle') return;
     var dt = performance.now() - this.downTime;
 
-    /* 大幅拖动松手：弹回初速度（胶体"弹一下"，幅度收敛） */
-    var speed = Math.hypot(this.vx, this.vy);
-    if (this.state === 'dragging' && speed > 1.5) {
-      var l = Math.hypot(this.ox, this.oy) || 1;
-      var kick = Math.min(speed * 7, 80);
-      this.vx += this.ox / l * kick;
-      this.vy += this.oy / l * kick;
-    }
+    /* 松手不再额外补冲量：旧版阻尼太高弹不动，靠补一脚外力硬造弹感；
+       现在回弹来自低阻尼本身，再补冲量会让按钮冲过原位太远，像橡皮。 */
 
     if (!this.moved && dt < 400) {
       this.el.dispatchEvent(new CustomEvent('gel:tap', { bubbles: true }));
@@ -251,16 +256,23 @@
   /* ---------- 物理更新与渲染 ---------- */
 
   GelButton.prototype.update = function (dt) {
-    /* 胶体粘性高：接近临界阻尼，只留一次很轻的过冲 */
-    var zeta = reduceMotion ? 1 : this.opts.springZeta;
+    /* 回到原位 = 松手之后（idle）。这一段用 springZeta：阻尼低，位移与缩放
+       都会越过原位再收一下、再弹回来（两段回弹）。
+       按下 / 拖动阶段用高阻尼，形变跟手不晃。 */
+    var resting = this.state === 'idle';
+    var zeta = reduceMotion ? 1 : (resting ? this.opts.springZeta : FOLLOW_ZETA);
 
     var r = springStep(this.ox, this.vx, this.tx || 0, this.opts.springOmega, zeta, dt);
     this.ox = r[0]; this.vx = r[1];
     r = springStep(this.oy, this.vy, this.ty || 0, this.opts.springOmega, zeta, dt);
     this.oy = r[0]; this.vy = r[1];
 
-    var gTarget = this.state === 'idle' ? 0 : 1;
-    r = springStep(this.glow, this.vg, gTarget, 20, 0.9, dt);
+    /* 缩放由 glow 驱动：按下时快速放大，松手后与位移共用同一组回弹参数，
+       所以"回到原位时收一下再弹回来"和位移的回弹是同一个节奏。 */
+    var gTarget = resting ? 0 : 1;
+    var gOmega = resting ? this.opts.springOmega : 20;
+    var gZeta = reduceMotion ? 1 : (resting ? this.opts.springZeta : 0.9);
+    r = springStep(this.glow, this.vg, gTarget, gOmega, gZeta, dt);
     this.glow = r[0]; this.vg = r[1];
 
     this.render();
@@ -268,7 +280,7 @@
     if (this.state === 'idle' &&
         Math.abs(this.ox) < 0.05 && Math.abs(this.oy) < 0.05 &&
         Math.abs(this.vx) < 0.05 && Math.abs(this.vy) < 0.05 &&
-        this.glow < 0.01) {
+        Math.abs(this.glow) < 0.01 && Math.abs(this.vg) < 0.01) {
       this.ox = this.oy = this.vx = this.vy = 0;
       this.glow = 0;
       this.render();
@@ -282,7 +294,9 @@
     var stretch = Math.min(d / this.opts.maxStretch, 1) * this.opts.stretchMax;
     var angle = Math.atan2(this.oy, this.ox);
 
-    var base = 1 + this.opts.pressBoost * this.glow;
+    /* glow 为负 = 松手后收过头的那一段，按 SQUASH_GAIN 放大回缩幅度 */
+    var g = this.glow < 0 ? this.glow * SQUASH_GAIN : this.glow;
+    var base = 1 + this.opts.pressBoost * g;
     var sAlong = (1 + stretch) * base;
     var sPerp = (1 - stretch * 0.50) * base;
 
@@ -299,7 +313,7 @@
       tr += ' scale(' + base.toFixed(4) + ')';
     }
     this.el.style.transform = tr;
-    this.glowEl.style.opacity = (this.glow * 0.95).toFixed(3);
+    this.glowEl.style.opacity = Math.max(0, this.glow * 0.95).toFixed(3);
   };
 
   /* ============================================================
@@ -318,7 +332,11 @@
       }
     },
     tick: function (now) {
-      var dt = Math.min((now - this.last) / 1000, 1 / 30) || 1 / 60;
+      /* 时间差只认 0 ~ 1/30 秒：帧时间戳偶尔早于上一帧记录的时刻（差值为负），
+         负步长会让弹簧倒着积分、凭空注入能量，回弹幅度变得忽大忽小。 */
+      var dt = (now - this.last) / 1000;
+      if (!(dt > 0)) dt = 1 / 60;
+      if (dt > 1 / 30) dt = 1 / 30;
       this.last = now;
       for (var i = this.items.length - 1; i >= 0; i--) {
         if (!this.items[i].update(dt)) this.items.splice(i, 1);
@@ -356,7 +374,7 @@
   }
 
   window._GelButton = {
-    version: '1.1.2',
+    version: '1.1.3',
     GelButton: GelButton,
     attach: attach,
     scan: scan
