@@ -1,5 +1,5 @@
 /* ============================================================
-   胶体按钮引擎（gel-button.js）v1.1.0
+   胶体按钮引擎（gel-button.js）v1.1.1
    - 零依赖、无框架、单文件，挂 window._GelButton
    - 任意元素可挂载：圆形/方形/胶囊/卡片均可用，几何由宿主决定
    - 特性：磨砂无折射、按压微放大、接触点内部提亮（跟手不外溢）、
@@ -348,7 +348,7 @@
   }
 
   window._GelButton = {
-    version: '1.1.0',
+    version: '1.1.1',
     GelButton: GelButton,
     attach: attach,
     scan: scan
