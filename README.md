@@ -1,38 +1,47 @@
-# Gel Button · 胶体按钮
+# Gel Button
 
-A frosted gel button for the web: looks like plain frosted glass at rest, brightens *inside* at the touch point when pressed, stretches like gel when dragged past its outline, and snaps back with a damped spring on release. **No lens / refraction effects** — it's gel, not glass optics. Demo page supports English / 中文 (top-right toggle).
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md) · [한국어](README.ko.md)
+
+A frosted gel button for the web: at rest it looks like plain frosted glass, but when pressed the contact point brightens *from inside* (no light spills out), dragging past its outline stretches it like gel, and releasing snaps it back with a damped spring. **No lens / refraction effects** — it is gel, not glass optics. The demo page supports English / 中文 (top-right toggle).
 
 <p align="center">
-  <img src="assets/hero.png" width="260" alt="Gel Button">
-  <img src="assets/gel-press.gif" width="200" alt="按压发光">
-  <img src="assets/gel-drag.gif" width="200" alt="拖拽拉伸">
-  <img src="assets/gel-release.gif" width="200" alt="松手回弹">
+  <img src="assets/hero.png" width="300" alt="Gel Button">
 </p>
-<p align="center"><sub>按压：接触点内部提亮 · 拖拽：拉出轮廓才拉伸 · 松手：粘性回弹</sub></p>
 
-磨砂胶体质感的网页按钮组件：看起来只是一块普通磨砂玻璃，按住时接触点在**内部**提亮（光不外溢），拖动时像胶一样拉伸变形，松手以粘性回弹收尾。**没有折射透镜效果**——它是胶体，不是镜片。
+<table align="center">
+  <tr>
+    <td align="center"><img src="assets/gel-press.gif" width="180" alt="Press"></td>
+    <td align="center"><img src="assets/gel-drag.gif" width="180" alt="Drag"></td>
+    <td align="center"><img src="assets/gel-release.gif" width="180" alt="Release"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Press — the contact point glows from inside</sub></td>
+    <td align="center"><sub>Drag — stretches only past the outline</sub></td>
+    <td align="center"><sub>Release — viscous spring back</sub></td>
+  </tr>
+</table>
 
-灵感来自现代液态玻璃设计语言中的胶体按钮。本项目为独立原创实现，与苹果公司无隶属或授权关系。
+Inspired by the gel buttons of the modern liquid-glass design language. This is an independent original implementation, not affiliated with or endorsed by Apple.
 
-## 特性
+## Features
 
-- 零依赖、无框架、无打包步骤，两个文件直接引入
-- 任意形状：圆形 / 方形 / 胶囊 / 卡片，几何完全由宿主元素决定，描边自动跟随圆角
-- 黑白结合描边：上缘白高光、下缘白反光与深色暗段、外缘深色细线收边，上下两段等量对称
-- 两种质感：默认「薄雾」版（低模糊、几乎透明，适合已磨砂容器内）与 `gel-thick`「厚玻璃」版（吸光重模糊，适合花哨背景上的独立按钮）
-- 死区拖拽：手指在元素轮廓内只轻微晃动，拉出轮廓后超出距离才映射为拉伸
-- 近临界阻尼弹簧回弹，胶体粘性手感；触摸与鼠标拖拽手感一致
-- 轻量挂载模式（`skin: false`）：只叠描边与形变，宿主外观完全不动，适合嵌入已有 UI
-- 图标、文字、参数全部可运行时更换；静止自动休眠不耗帧；遵循系统的减弱动态效果偏好
-- 浅色主题自适应：通过 `--gel-tint` 变量换膜色
+- Zero dependencies, no framework, no build step — drop in two files
+- Any shape: circle / square / capsule / card; geometry comes entirely from the host element, and the ring follows its corner radius
+- Black-and-white ring: white highlight on the top edge, white reflection plus a dark segment on the bottom edge, a thin dark line closing the outer edge — top and bottom segments are symmetric
+- Two finishes: default "mist" (low blur, nearly transparent — for containers that are already frosted) and `gel-thick` "thick glass" (light-absorbing heavy blur — for standalone buttons on busy backgrounds)
+- Dead-zone drag: the finger only wobbles slightly inside the outline; stretching maps only to the distance travelled beyond it
+- Near critically damped spring on release — a viscous gel feel; touch and mouse drag behave the same
+- Skinless attach mode (`skin: false`): overlays only the ring and deformation, leaving the host's appearance untouched — good for embedding into existing UI
+- Icon, label and every parameter replaceable at runtime; sleeps automatically at rest (no frames burned); respects the system's reduced-motion preference
+- Adapts to light themes through the `--gel-tint` variable
 
-## 快速上手
+## Quick start
 
 ```html
 <link rel="stylesheet" href="gel-button.css">
 <script src="gel-button.js"></script>
 
-<!-- 加 data-gel 即自动挂载 -->
+<!-- Add data-gel to attach automatically -->
 <button style="width:72px;height:72px;border-radius:50%;border:none;color:#fff"
         data-gel>
   <svg width="28" height="28" viewBox="0 0 24 24" fill="none"
@@ -42,97 +51,97 @@ A frosted gel button for the web: looks like plain frosted glass at rest, bright
 </button>
 ```
 
-或脚本挂载（可带参数）：
+Or attach from script (with options):
 
 ```js
 var btn = GelButton.attach(el, {
-  maxStretch: 22,    // 拉伸参考长度：拉出轮廓多少像素拉满
-  pressBoost: 0.05,  // 按压放大幅度（0.05 = 放大 5%）
-  stretchMax: 0.25,  // 拉伸上限比例
-  pullRate:   0.55,  // 拉出轮廓后超出距离的映射系数
-  deadScale:  0.85,  // 死区半径系数（元素短边半径的 85% 以内只轻晃）
-  draggable:  true,  // false = 固定模式，只保留按压发光与回弹
-  springOmega: 13,   // 回弹弹簧频率（越大回弹越快）
-  springZeta:  0.82, // 回弹阻尼比（越大越粘、越不弹）
-  skin:       true   // false = 轻量挂载：只叠描边与形变，宿主外观不动
+  maxStretch: 22,    // stretch reference length: how many pixels past the outline count as full stretch
+  pressBoost: 0.05,  // press scale boost (0.05 = 5% larger)
+  stretchMax: 0.25,  // maximum stretch ratio
+  pullRate:   0.55,  // mapping factor for distance beyond the outline
+  deadScale:  0.85,  // dead-zone radius factor (within 85% of the short-side radius it only wobbles)
+  draggable:  true,  // false = fixed mode: only press glow and spring back
+  springOmega: 13,   // spring frequency (higher = faster return)
+  springZeta:  0.82, // damping ratio (higher = more viscous, less bouncy)
+  skin:       true   // false = skinless attach: only ring and deformation, host appearance untouched
 });
 ```
 
-## 两种质感与白色深度
+## Two finishes and white depth
 
-默认是「薄雾」版：只留一层极淡的膜，靠背景透上来，适合放在已经磨砂的容器（顶栏、卡片）里。
-独立放在花哨背景上、需要存在感时，给元素加 `gel-thick` 类切换成「厚玻璃」吸光版（演示页里圆、方两个按钮就是厚玻璃版，胶囊和卡片是默认薄雾版）。
+The default is "mist": a barely visible film that lets the background show through — right for containers that are already frosted (top bars, cards).
+When the button stands alone on a busy background and needs presence, add the `gel-thick` class to switch to the light-absorbing "thick glass" finish (in the demo, the circle and square buttons are thick glass; the capsule and card buttons are default mist).
 
-**白色元素深度可调**：描边高光、内影、体积层、按压光斑的白色透明度全部由 `--gel-white` 变量缩放——不同亮度的背景适合不同亮度的按钮，亮背景调低、暗背景调高：
+**White element depth is adjustable**: the white opacity of the ring highlight, inner shadow, volume layer and press glow is all scaled by the `--gel-white` variable — different background brightness calls for different button brightness. Lower it on light backgrounds, raise it on dark ones:
 
 ```css
-/* 全局微调 */
-.gel-surface { --gel-white: 0.85; }   /* 白边亮度降 15% */
+/* Global tweak */
+.gel-surface { --gel-white: 0.85; }   /* 15% dimmer white edge */
 
-/* 只调某个按钮 */
+/* Tune a single button */
 <button class="gel-thick" style="--gel-white: 1.3" data-gel>...</button>
 ```
 
-取值 0 = 只剩暗段描边没有白高光，1 = 标准，大于 1 更亮更「玻璃」。演示页底部有滑杆实时预览。
+`0` leaves only the dark segment of the ring with no white highlight, `1` is the default, and values above `1` look brighter and glassier. The demo page has a live slider at the bottom.
 
-浅色主题下白膜在白色背景上会消失，组件用 `--gel-tint` 变量换膜色，默认带一条浅色主题适配规则；深浅色逻辑与宿主不同时，可自行覆盖：
+On light themes the white film disappears against a white background, so the component uses the `--gel-tint` variable to change the film color, with a light-theme adaptation rule built in. When your light/dark logic differs from the host, override it yourself:
 
 ```css
-/* 例：暗色主题里给按钮加一层可见的暗膜 */
+/* Example: add a visible dark film in dark themes */
 html[data-theme="dark"] .gel-surface {
   --gel-tint: rgba(255, 255, 255, 0.06);
 }
 ```
 
-## 动态改图标 / 文字 / 参数
+## Changing icon / label / options at runtime
 
 ```js
-btn.setIcon('<svg ...>...</svg>'); // 传任意行内 SVG 字符串
-btn.setLabel('继续');              // 换文字
-btn.setOption('stretchMax', 0.4);  // 运行时改任意参数
-btn.destroy();                     // 卸载，宿主恢复原样
+btn.setIcon('<svg ...>...</svg>'); // any inline SVG string
+btn.setLabel('Continue');          // replace the label
+btn.setOption('stretchMax', 0.4);  // change any option at runtime
+btn.destroy();                     // detach; the host is restored to its original state
 ```
 
-文字的字号、颜色、字重就是宿主元素自己的 CSS（`font-size`、`color` 等），组件不托管排版。
+Font size, color and weight of the label come from the host element's own CSS (`font-size`, `color`, etc.) — the component does not manage typography.
 
-## 属性挂载
+## Attribute mounting
 
-| 属性 | 说明 |
+| Attribute | Description |
 |---|---|
-| `data-gel` | 开启胶体效果 |
-| `data-gel-fixed` | 固定模式，关闭拖拽形变 |
-| `data-gel-skin="off"` | 轻量挂载：只叠描边与形变，宿主外观不动 |
-| `data-gel-stretch="22"` | 拉伸参考长度 |
-| `data-gel-boost="0.05"` | 按压放大幅度 |
-| `data-gel-stretch-max="0.25"` | 拉伸上限比例 |
+| `data-gel` | Enable the gel effect |
+| `data-gel-fixed` | Fixed mode: no drag deformation |
+| `data-gel-skin="off"` | Skinless attach: only ring and deformation, host appearance untouched |
+| `data-gel-stretch="22"` | Stretch reference length |
+| `data-gel-boost="0.05"` | Press scale boost |
+| `data-gel-stretch-max="0.25"` | Maximum stretch ratio |
 
-## 事件
+## Events
 
 ```js
-el.addEventListener('gel:tap', handler);         // 点按
-el.addEventListener('gel:pressstart', handler);  // 按下
-el.addEventListener('gel:pressend', handler);    // 松开
+el.addEventListener('gel:tap', handler);         // tap
+el.addEventListener('gel:pressstart', handler);  // press down
+el.addEventListener('gel:pressend', handler);    // release
 ```
 
-事件均冒泡，直接监听宿主元素即可接入业务逻辑。
+Events bubble, so you can listen on the host element directly.
 
-## 注意
+## Notes
 
-- 引擎自动给宿主加 `overflow: hidden`（内部提亮不外溢的前提）。需要弹出下拉层的元素请挂在外层容器上。
-- 宿主自带 `background` 会盖住胶体吸光底色。
-- 依赖 `backdrop-filter`，Chrome / Edge 76+、Safari 9+（前缀）、Firefox 103+ 支持；不支持的浏览器退化为半透明底色。
+- The engine adds `overflow: hidden` to the host automatically (required to keep the inner glow from spilling). For elements that need dropdown layers, attach to an outer container instead.
+- A `background` on the host covers the gel's light-absorbing base color.
+- Requires `backdrop-filter`: Chrome / Edge 76+, Safari 9+ (prefixed), Firefox 103+. Unsupported browsers fall back to a translucent background color.
 
-## 兼容
+## Compatibility
 
-Chrome 76+ · Edge 76+ · Safari 9+ · Firefox 103+ · Android WebView（Chromium 内核随系统）
+Chrome 76+ · Edge 76+ · Safari 9+ · Firefox 103+ · Android WebView (Chromium version follows the system)
 
-## 更新记录
+## Changelog
 
-- 1.1.2：修复 `setLabel` / `setIcon` 首次调用时宿主原有内容未被收编、新旧两份内容并排导致文字错位的问题；演示页新增中英文切换（默认英文，右上角切换）。
-- 1.1.1：新增 `--gel-white` 变量——描边高光、内影、体积层、按压光斑的白色深度统一可调，不同亮度背景配不同亮度按钮；演示页底部新增实时调参面板（滑杆拖动即预览，含质感切换），不用改代码就能试参数。
-- 1.1.0：新增轻量挂载（`skin:false` / `data-gel-skin="off"`，只叠描边与形变）；新增薄雾 / 厚玻璃（`gel-thick`）双质感与 `--gel-tint` 主题膜色变量；描边改为上下等量对称；修复鼠标拖出元素后拉伸断掉的问题（按下期间挂 window 兜底监听）；回弹快慢与粘性开放为参数（`springOmega` / `springZeta`）。
-- 1.0.0：首个公开版本。
+- 1.1.2: fixed host content not being absorbed on the first `setLabel` / `setIcon` call (old and new content sat side by side and misaligned); the demo page now has an English / Chinese toggle (English by default, switch in the top-right corner).
+- 1.1.1: added the `--gel-white` variable — white depth for the ring highlight, inner shadow, volume layer and press glow is now adjustable as a whole, so buttons can match backgrounds of different brightness; the demo page now has a live tuning panel at the bottom (drag a slider to preview, including finish switching) — try parameters without touching code.
+- 1.1.0: added skinless attach (`skin:false` / `data-gel-skin="off"`, ring and deformation only); added the mist / thick-glass (`gel-thick`) finishes and the `--gel-tint` theme film variable; the ring is now symmetric top-to-bottom; fixed stretching breaking off when the mouse leaves the element (window fallback listeners while pressed); spring speed and viscosity exposed as options (`springOmega` / `springZeta`).
+- 1.0.0: first public release.
 
-## 许可证
+## License
 
 [MIT](LICENSE)
